@@ -1,0 +1,7 @@
+# Brandfetch credentials — never commit
+bf_key.txt
+bf_clientid.txt
+# Tooling / build artifacts (regenerable)
+node_modules/
+.firebase/
+package-lock.json

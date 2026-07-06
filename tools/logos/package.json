@@ -1,0 +1,9 @@
+{
+  "name": "tabi-logo-tools",
+  "version": "1.0.0",
+  "private": true,
+  "description": "One-off logo generation scripts for the Tabi service catalog. Run `npm install` to restore dependencies, then `node gen_simpleicons.js`.",
+  "dependencies": {
+    "simple-icons": "16.24.0"
+  }
+}

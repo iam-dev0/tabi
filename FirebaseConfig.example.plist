@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  FirebaseConfig.example.plist  —  TEMPLATE
+
+  HOW TO USE:
+    1. Copy this file to Resources/FirebaseConfig.plist
+       (the real file is gitignored and lives in Resources/ so it is
+        bundled into the app and read at runtime by FirebaseConfig.swift).
+    2. Replace FirebaseAPIKey with your project's PUBLIC Web API key
+       (Firebase console → Project settings → General → "Web API Key").
+    3. FirebaseProjectID is optional — it defaults to the project already
+       used for hosting (simple-sub-tracker-803ac). Only set it to override.
+
+  SECURITY NOTE:
+    FirebaseAPIKey is the PUBLIC Web API key — the same value Firebase prints
+    into every web app's firebaseConfig snippet. It is SAFE to embed: it only
+    identifies the project to Google and grants nothing on its own. What a
+    request may actually do is decided server-side by Firestore Security Rules
+    (see firebase/firestore.rules), which require authentication and validate
+    the document. NEVER put a service-account PRIVATE key here — it bypasses
+    all rules and would let anyone who extracts it take over the project.
+-->
+<plist version="1.0">
+<dict>
+	<key>FirebaseProjectID</key>
+	<string>simple-sub-tracker-803ac</string>
+	<key>FirebaseAPIKey</key>
+	<string>YOUR_FIREBASE_WEB_API_KEY</string>
+</dict>
+</plist>

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  SupabaseConfig.example.plist  —  TEMPLATE
+
+  HOW TO USE:
+    1. Copy this file to Resources/SupabaseConfig.plist
+       (the real file is gitignored and lives in Resources/ so it is
+        bundled into the app and read at runtime by SupabaseConfig.swift).
+    2. Replace the placeholder values below with your Supabase project's
+       URL and ANON (publishable) key.
+
+  SECURITY NOTE:
+    The SupabaseAnonKey is the ANON / publishable key. It is SAFE to embed
+    in the shipped app because Row Level Security (RLS) on the database
+    restricts what it can do (the 'services' table allows SELECT to everyone
+    but INSERT/UPDATE/DELETE only to admins). NEVER put the service_role /
+    secret key here — it must never appear in the app or admin panel.
+-->
+<plist version="1.0">
+<dict>
+	<key>SupabaseURL</key>
+	<string>https://YOUR_PROJECT_REF.supabase.co</string>
+	<key>SupabaseAnonKey</key>
+	<string>YOUR_SUPABASE_ANON_KEY</string>
+</dict>
+</plist>

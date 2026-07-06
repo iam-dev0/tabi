@@ -1,0 +1,849 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="light" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Subscription Tracker — Catalog Admin</title>
+
+  <!-- Supabase JS v2 (UMD build exposes window.supabase) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <!-- Public config: sets window.SUPABASE_URL + window.SUPABASE_ANON_KEY. No secrets here. -->
+  <script src="./config.js"></script>
+
+  <style>
+    :root {
+      --accent: #5B6CFF;
+      --accent-press: #4A59E6;
+      --accent-soft: #EEF0FF;
+      --accent-ring: rgba(91, 108, 255, 0.28);
+      --bg: #F5F6FB;
+      --bg-grad-a: #F7F8FE;
+      --bg-grad-b: #EEF0F9;
+      --card: #FFFFFF;
+      --card-2: #FBFBFE;
+      --text: #181B2A;
+      --text-soft: #5A6072;
+      --text-faint: #8A90A2;
+      --border: #E7E9F2;
+      --border-strong: #D8DBEA;
+      --danger: #E5484D;
+      --danger-soft: #FEEFEF;
+      --warn: #E8A33D;
+      --success: #2FA36B;
+      --success-soft: #E9F6EF;
+      --shadow-sm: 0 1px 2px rgba(24, 27, 42, 0.06);
+      --shadow-md: 0 6px 24px rgba(24, 27, 42, 0.08);
+      --shadow-lg: 0 18px 50px rgba(24, 27, 42, 0.16);
+      --radius: 16px;
+      --radius-sm: 11px;
+      --radius-lg: 22px;
+      --space: 16px;
+      --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+      --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: var(--font);
+      color: var(--text);
+      background: linear-gradient(180deg, var(--bg-grad-a) 0%, var(--bg-grad-b) 100%);
+      background-attachment: fixed;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+      line-height: 1.45;
+    }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .wrap {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 28px 20px 80px;
+    }
+
+    /* ---------- Top bar ---------- */
+    .topbar {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+    .brand-mark {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent) 0%, #8A7BFF 100%);
+      box-shadow: var(--shadow-sm), inset 0 1px 0 rgba(255,255,255,0.25);
+      display: grid;
+      place-items: center;
+      color: #fff;
+      flex: 0 0 auto;
+    }
+    .brand-mark svg { width: 22px; height: 22px; display: block; }
+    .brand-text { min-width: 0; }
+    .brand-title {
+      font-size: 16px;
+      font-weight: 680;
+      letter-spacing: -0.01em;
+      line-height: 1.1;
+    }
+    .brand-sub {
+      font-size: 12.5px;
+      color: var(--text-faint);
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .topbar-spacer { flex: 1 1 auto; }
+
+    .session-chip {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 8px 6px 14px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      box-shadow: var(--shadow-sm);
+      max-width: 100%;
+    }
+    .session-chip.is-visible { display: inline-flex; }
+    .session-chip .who {
+      font-size: 13px;
+      color: var(--text-soft);
+      max-width: 220px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .session-chip .who b { color: var(--text); font-weight: 600; }
+
+    /* ---------- Buttons ---------- */
+    button {
+      font-family: inherit;
+      font-size: 14px;
+      cursor: pointer;
+      border: 0;
+      border-radius: var(--radius-sm);
+      transition: background-color .14s ease, box-shadow .14s ease, transform .04s ease, border-color .14s ease, color .14s ease;
+    }
+    button:active { transform: translateY(0.5px); }
+    button:disabled { opacity: .55; cursor: not-allowed; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 16px;
+      font-weight: 600;
+      line-height: 1;
+      white-space: nowrap;
+    }
+    .btn svg { width: 16px; height: 16px; flex: 0 0 auto; }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 2px 8px var(--accent-ring);
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-press); }
+
+    .btn-ghost {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+    }
+    .btn-ghost:hover:not(:disabled) { border-color: var(--border-strong); background: var(--card-2); }
+
+    .btn-danger {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+    .btn-danger:hover:not(:disabled) { background: #fbe0e1; }
+
+    .btn-sm { padding: 7px 12px; font-size: 13px; border-radius: 9px; }
+    .btn-icon {
+      width: 34px; height: 34px;
+      padding: 0;
+      display: inline-grid;
+      place-items: center;
+      background: transparent;
+      color: var(--text-soft);
+      border-radius: 9px;
+    }
+    .btn-icon:hover:not(:disabled) { background: var(--accent-soft); color: var(--accent); }
+    .btn-icon.danger:hover:not(:disabled) { background: var(--danger-soft); color: var(--danger); }
+    .btn-icon svg { width: 17px; height: 17px; }
+
+    /* ---------- Cards / inputs ---------- */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-md);
+    }
+
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field > label {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-soft);
+      letter-spacing: 0.005em;
+    }
+    .input, .select, .textarea {
+      width: 100%;
+      font-family: inherit;
+      font-size: 14px;
+      color: var(--text);
+      background: var(--card);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 11px 13px;
+      transition: border-color .14s ease, box-shadow .14s ease;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    .input::placeholder, .textarea::placeholder { color: var(--text-faint); }
+    .input:focus, .select:focus, .textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3.5px var(--accent-ring);
+    }
+    .textarea { resize: vertical; min-height: 70px; line-height: 1.4; }
+    .select {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%238A90A2' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+      padding-right: 36px;
+    }
+
+    /* ---------- Banner ---------- */
+    .banner {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      padding: 13px 15px;
+      border-radius: var(--radius-sm);
+      background: var(--accent-soft);
+      border: 1px solid #DDE1FF;
+      color: #2E356B;
+      font-size: 13px;
+      line-height: 1.5;
+      margin-bottom: 20px;
+    }
+    .banner svg { width: 18px; height: 18px; flex: 0 0 auto; margin-top: 1px; color: var(--accent); }
+    .banner b { font-weight: 650; }
+
+    /* ---------- Sign-in ---------- */
+    .signin-wrap {
+      min-height: 56vh;
+      display: grid;
+      place-items: center;
+    }
+    .signin-card {
+      width: 100%;
+      max-width: 400px;
+      padding: 30px 28px 26px;
+    }
+    .signin-card h1 {
+      margin: 4px 0 4px;
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+    .signin-card .lead {
+      margin: 0 0 20px;
+      font-size: 13.5px;
+      color: var(--text-soft);
+    }
+    .signin-card .field + .field { margin-top: 14px; }
+    .signin-card .btn-primary { width: 100%; margin-top: 20px; padding: 12px; }
+    .signin-foot {
+      margin-top: 16px;
+      font-size: 12px;
+      color: var(--text-faint);
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    /* ---------- Editor ---------- */
+    .toolbar {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .search-box {
+      position: relative;
+      flex: 1 1 280px;
+      min-width: 220px;
+    }
+    .search-box svg {
+      position: absolute;
+      left: 13px; top: 50%;
+      transform: translateY(-50%);
+      width: 17px; height: 17px;
+      color: var(--text-faint);
+      pointer-events: none;
+    }
+    .search-box .input { padding-left: 40px; }
+    .toolbar .count {
+      font-size: 13px;
+      color: var(--text-faint);
+      white-space: nowrap;
+    }
+
+    .table-card { overflow: hidden; padding: 0; }
+
+    table.svc-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    .svc-table thead th {
+      text-align: left;
+      font-size: 11.5px;
+      font-weight: 650;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-faint);
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--card-2);
+      white-space: nowrap;
+    }
+    .svc-table tbody td {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    .svc-table tbody tr:last-child td { border-bottom: 0; }
+    .svc-table tbody tr { transition: background-color .12s ease; }
+    .svc-table tbody tr:hover { background: #FAFBFF; }
+
+    .svc-cell { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .svc-icon {
+      width: 38px; height: 38px;
+      border-radius: 10px;
+      flex: 0 0 auto;
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-weight: 700;
+      font-size: 15px;
+      overflow: hidden;
+      box-shadow: inset 0 0 0 1px rgba(0,0,0,0.05);
+    }
+    .svc-icon img { width: 100%; height: 100%; object-fit: contain; background: #fff; }
+    .svc-name { min-width: 0; }
+    .svc-name .nm {
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .svc-name .id {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--text-faint);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--accent-soft);
+      color: #3A43A8;
+      white-space: nowrap;
+    }
+    .tag.muted { background: #F0F1F6; color: var(--text-soft); }
+    .pop-dot {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      color: var(--text-soft);
+    }
+    .pop-dot .d { width: 8px; height: 8px; border-radius: 50%; background: var(--border-strong); }
+    .pop-dot.on .d { background: var(--success); }
+
+    .row-actions { display: flex; gap: 4px; justify-content: flex-end; }
+    td.actions-col { text-align: right; white-space: nowrap; }
+    th.actions-col { text-align: right; }
+
+    /* ---------- States ---------- */
+    .state {
+      padding: 56px 24px;
+      text-align: center;
+      color: var(--text-faint);
+    }
+    .state .big {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-soft);
+      margin-bottom: 6px;
+    }
+    .state svg { width: 34px; height: 34px; margin-bottom: 12px; color: var(--border-strong); }
+    .spinner {
+      width: 26px; height: 26px;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      margin: 0 auto 12px;
+      animation: spin .7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ---------- Modal ---------- */
+    .modal-backdrop {
+      position: fixed; inset: 0;
+      background: rgba(24, 27, 42, 0.42);
+      backdrop-filter: blur(3px);
+      -webkit-backdrop-filter: blur(3px);
+      display: none;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 40px 18px;
+      overflow-y: auto;
+      z-index: 50;
+    }
+    .modal-backdrop.is-open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 560px;
+      background: var(--card);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+      animation: pop .16s ease;
+    }
+    @keyframes pop { from { transform: translateY(8px) scale(.985); opacity: 0; } to { transform: none; opacity: 1; } }
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 22px;
+      border-bottom: 1px solid var(--border);
+    }
+    .modal-head h2 { margin: 0; font-size: 17px; font-weight: 680; letter-spacing: -0.01em; }
+    .modal-body { padding: 20px 22px; }
+    .modal-foot {
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+      padding: 16px 22px;
+      border-top: 1px solid var(--border);
+      background: var(--card-2);
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .grid-2 .field.full { grid-column: 1 / -1; }
+
+    .color-row { display: flex; align-items: center; gap: 10px; }
+    .color-row input[type="color"] {
+      width: 44px; height: 42px;
+      padding: 0;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--card);
+      cursor: pointer;
+    }
+    .color-row .input { flex: 1; }
+
+    .preview-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--card-2);
+      margin-top: 4px;
+    }
+    .preview-row .lab { font-size: 12px; color: var(--text-faint); font-weight: 600; }
+
+    .hint { font-size: 11.5px; color: var(--text-faint); }
+
+    /* ---------- Toast ---------- */
+    .toast-host {
+      position: fixed;
+      left: 50%;
+      bottom: 26px;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      z-index: 80;
+      width: max-content;
+      max-width: 92vw;
+      pointer-events: none;
+    }
+    .toast {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      background: #1D2030;
+      color: #fff;
+      font-size: 13.5px;
+      box-shadow: var(--shadow-lg);
+      animation: toastIn .2s ease;
+    }
+    .toast.ok { background: #1B3D2C; box-shadow: 0 18px 50px rgba(31,163,107,0.28); }
+    .toast.err { background: #3D1B1D; box-shadow: 0 18px 50px rgba(229,72,77,0.28); }
+    .toast svg { width: 17px; height: 17px; flex: 0 0 auto; }
+    @keyframes toastIn { from { transform: translateY(10px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+    /* ---------- Auth error inline ---------- */
+    .form-error {
+      display: none;
+      margin-top: 14px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--danger-soft);
+      color: #B23337;
+      font-size: 12.5px;
+      line-height: 1.45;
+    }
+    .form-error.is-visible { display: block; }
+
+    .hidden { display: none !important; }
+
+    /* ---------- Mobile ---------- */
+    @media (max-width: 720px) {
+      .wrap { padding: 20px 14px 64px; }
+      .brand-sub { display: none; }
+      .svc-table thead { display: none; }
+      .svc-table, .svc-table tbody, .svc-table tr, .svc-table td { display: block; width: 100%; }
+      .svc-table tbody tr {
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        margin-bottom: 12px;
+        padding: 6px 4px;
+        background: var(--card);
+      }
+      .svc-table tbody td { border-bottom: 0; padding: 8px 14px; }
+      .svc-table tbody td.actions-col { text-align: left; }
+      .row-actions { justify-content: flex-start; }
+      td[data-label]::before {
+        content: attr(data-label);
+        display: block;
+        font-size: 10.5px;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--text-faint);
+        font-weight: 650;
+        margin-bottom: 4px;
+      }
+      td.svc-primary[data-label]::before { display: none; }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+
+    <!-- Top bar (always visible) -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="5" width="18" height="14" rx="3"></rect>
+            <path d="M3 10h18"></path>
+            <path d="M7 15h4"></path>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-title">Catalog Admin</div>
+          <div class="brand-sub">Simple Subscription Tracker · services catalog</div>
+        </div>
+      </div>
+      <div class="topbar-spacer"></div>
+      <div id="session-chip" class="session-chip">
+        <span class="who">Signed in as <b id="session-email">—</b></span>
+        <button id="signout-btn" class="btn btn-ghost btn-sm" type="button">Sign out</button>
+      </div>
+    </header>
+
+    <!-- ======================= SIGNED OUT ======================= -->
+    <section id="signin-view" class="signin-wrap hidden">
+      <div class="signin-card card">
+        <h1>Admin sign in</h1>
+        <p class="lead">Sign in with your Supabase admin account to manage the services catalog.</p>
+
+        <form id="signin-form" autocomplete="on">
+          <div class="field">
+            <label for="email">Email</label>
+            <input id="email" class="input" type="email" name="email" inputmode="email"
+                   autocomplete="username" placeholder="you@example.com" required />
+          </div>
+          <div class="field">
+            <label for="password">Password</label>
+            <input id="password" class="input" type="password" name="password"
+                   autocomplete="current-password" placeholder="••••••••" required />
+          </div>
+          <button id="signin-btn" class="btn btn-primary" type="submit">Sign in</button>
+          <div id="signin-error" class="form-error" role="alert"></div>
+        </form>
+
+        <p class="signin-foot">
+          Access is restricted to accounts listed in <code>public.admins</code>.<br/>
+          Row Level Security enforces this on the server.
+        </p>
+      </div>
+    </section>
+
+    <!-- ======================= SIGNED IN ======================= -->
+    <section id="editor-view" class="hidden">
+
+      <div class="banner" role="note">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="4" y="11" width="16" height="9" rx="2"></rect>
+          <path d="M8 11V8a4 4 0 0 1 8 0v3"></path>
+        </svg>
+        <div>
+          <b>Writes require an admin account.</b> The app and this panel use the public anon key only.
+          Inserts, edits and deletes are allowed solely for users in <b>public.admins</b>, enforced by
+          Row Level Security on the <code>services</code> table — never by this page.
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="m20 20-3.2-3.2"></path>
+          </svg>
+          <input id="search-input" class="input" type="search" placeholder="Search by name, id, category…" autocomplete="off" />
+        </div>
+        <span id="result-count" class="count"></span>
+        <div class="topbar-spacer"></div>
+        <button id="refresh-btn" class="btn btn-ghost" type="button" title="Reload from Supabase">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36"></path><path d="M21 3v6h-6"></path>
+          </svg>
+          Refresh
+        </button>
+        <button id="add-btn" class="btn btn-primary" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 5v14M5 12h14"></path>
+          </svg>
+          Add service
+        </button>
+      </div>
+
+      <div class="card table-card">
+        <!-- Loading state -->
+        <div id="list-loading" class="state hidden">
+          <div class="spinner"></div>
+          <div class="big">Loading catalog…</div>
+        </div>
+
+        <!-- Empty state -->
+        <div id="list-empty" class="state hidden">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="16" rx="3"></rect>
+            <path d="M3 9h18"></path>
+          </svg>
+          <div class="big" id="list-empty-title">No services yet</div>
+          <div id="list-empty-sub">Add your first service to the catalog.</div>
+        </div>
+
+        <!-- Error state -->
+        <div id="list-error" class="state hidden">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"></circle><path d="M12 8v5M12 16.5h.01"></path>
+          </svg>
+          <div class="big">Couldn’t load the catalog</div>
+          <div id="list-error-sub">Check your connection and try again.</div>
+        </div>
+
+        <!-- Table -->
+        <table id="svc-table" class="svc-table hidden">
+          <thead>
+            <tr>
+              <th>Service</th>
+              <th>Category</th>
+              <th>Website</th>
+              <th>Popular</th>
+              <th class="actions-col">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="svc-tbody"><!-- rows injected by app.js --></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- ======================= EDIT / ADD MODAL ======================= -->
+  <div id="editor-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="modal-title">Add service</h2>
+        <button id="modal-close" class="btn-icon" type="button" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 6l12 12M18 6 6 18"></path>
+          </svg>
+        </button>
+      </div>
+
+      <form id="service-form">
+        <div class="modal-body">
+          <!-- Hidden marker for whether we're editing an existing row -->
+          <input type="hidden" id="field-original-id" value="" />
+
+          <div class="grid-2">
+            <div class="field full">
+              <label for="field-name">Name</label>
+              <input id="field-name" class="input" type="text" placeholder="Netflix" required />
+            </div>
+
+            <div class="field">
+              <label for="field-id">ID (slug)</label>
+              <input id="field-id" class="input" type="text" placeholder="netflix" spellcheck="false" required />
+              <span class="hint">Lowercase, unique. Used as the primary key.</span>
+            </div>
+
+            <div class="field">
+              <label for="field-category">Category</label>
+              <select id="field-category" class="select">
+                <option value="streaming">Streaming</option>
+                <option value="music">Music</option>
+                <option value="cloud">Cloud</option>
+                <option value="software">Software</option>
+                <option value="gaming">Gaming</option>
+                <option value="fitness">Fitness</option>
+                <option value="food">Food</option>
+                <option value="education">Education</option>
+                <option value="finance">Finance</option>
+                <option value="other" selected>Other</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="field-icon-type">Icon type</label>
+              <select id="field-icon-type" class="select">
+                <option value="remote">Remote (icon URL)</option>
+                <option value="symbol">Symbol (SF Symbol)</option>
+                <option value="monogram">Monogram (initials)</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="field-symbol-name">SF Symbol name</label>
+              <input id="field-symbol-name" class="input" type="text" placeholder="play.tv.fill" spellcheck="false" />
+              <span class="hint">Used when icon type is Symbol / monogram fallback.</span>
+            </div>
+
+            <div class="field full">
+              <label for="field-icon-url">Icon URL</label>
+              <input id="field-icon-url" class="input" type="url" placeholder="https://logo.clearbit.com/netflix.com" spellcheck="false" />
+            </div>
+
+            <div class="field full">
+              <label for="field-website-url">Website</label>
+              <input id="field-website-url" class="input" type="text" placeholder="netflix.com" spellcheck="false" />
+            </div>
+
+            <div class="field">
+              <label for="field-brand-color">Brand color</label>
+              <div class="color-row">
+                <input id="field-brand-color-picker" type="color" value="#5B6CFF" aria-label="Pick brand color" />
+                <input id="field-brand-color" class="input" type="text" value="#5B6CFF" placeholder="#E50914" spellcheck="false" />
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="field-aliases">Aliases</label>
+              <input id="field-aliases" class="input" type="text" placeholder="netflix, nflx" spellcheck="false" />
+              <span class="hint">Comma-separated search aliases.</span>
+            </div>
+
+            <div class="field full">
+              <label style="display:flex; align-items:center; gap:9px; cursor:pointer; font-weight:600; color:var(--text);">
+                <input id="field-popular" type="checkbox" style="width:17px;height:17px;accent-color:var(--accent);cursor:pointer;" />
+                Mark as popular (surfaced first in the app picker)
+              </label>
+            </div>
+
+            <div class="field full">
+              <div class="preview-row">
+                <span class="lab">Preview</span>
+                <div id="preview-icon" class="svc-icon" style="background:#5B6CFF;">?</div>
+                <div class="svc-name">
+                  <div class="nm" id="preview-name">New service</div>
+                  <div class="id" id="preview-id">id</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="form-error" class="form-error" role="alert"></div>
+        </div>
+
+        <div class="modal-foot">
+          <button id="modal-cancel" class="btn btn-ghost" type="button">Cancel</button>
+          <button id="save-btn" class="btn btn-primary" type="submit">Save service</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================= DELETE CONFIRM MODAL ======================= -->
+  <div id="delete-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="delete-title">
+    <div class="modal" style="max-width:420px;">
+      <div class="modal-head">
+        <h2 id="delete-title">Delete service?</h2>
+        <button id="delete-close" class="btn-icon" type="button" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 6l12 12M18 6 6 18"></path>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p style="margin:0;color:var(--text-soft);font-size:14px;line-height:1.5;">
+          This permanently removes <b id="delete-name">this service</b> from the catalog.
+          The app will no longer suggest it. This can’t be undone.
+        </p>
+      </div>
+      <div class="modal-foot">
+        <button id="delete-cancel" class="btn btn-ghost" type="button">Cancel</button>
+        <button id="delete-confirm" class="btn btn-danger" type="button">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast host -->
+  <div id="toast-host" class="toast-host" aria-live="polite"></div>
+
+  <!-- App logic. Reads window.SUPABASE_URL / window.SUPABASE_ANON_KEY + window.supabase from CDN. -->
+  <script src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,70 @@
+rules_version = '2';
+
+// =============================================================================
+// Simple Subscription Tracker — Firestore Security Rules
+// =============================================================================
+// These rules are the ACTUAL access control for the `feedback` collection. The
+// iOS app ships only the PUBLIC Web API key; it grants nothing by itself. What
+// a request may do is decided here, on Google's servers.
+//
+// SECURITY MODEL
+//   * Writes are gated behind authentication: the app signs in with Firebase
+//     Anonymous Auth and presents an ID token. `request.auth != null` rejects
+//     the open internet — "not everyone can write."
+//   * The `feedback` collection is CREATE-ONLY. No client may read, update, or
+//     delete it, so feedback is append-only from the app and readable only by
+//     you (Firebase console / Admin SDK / a trusted server).
+//   * Every create is shape-validated: an exact field allow-list, a bounded
+//     message, a known `type`, and `uid` pinned to the caller — so a document
+//     can't be forged on behalf of someone else or bloated.
+//   * Everything else in the database is denied outright.
+//
+// HARDENING (optional, recommended): enable Firebase App Check (App Attest on
+// iOS) and add `&& request.app != null` style enforcement so only your genuine,
+// unmodified app build — not a script replaying the public API key — can write.
+// =============================================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // --- feedback: create-only, authenticated, shape-validated ---------------
+    match /feedback/{docId} {
+
+      // No client reads/updates/deletes. Review feedback in the console.
+      allow read, update, delete: if false;
+
+      allow create: if
+        request.auth != null
+        && request.resource.data.keys().hasOnly([
+             'type', 'message', 'email', 'appVersion',
+             'platform', 'device', 'locale', 'uid', 'createdAt'
+           ])
+        // Category must be one of the known values.
+        && request.resource.data.type in ['bug', 'suggestion', 'other']
+        // Message: non-empty, bounded (matches the client's 4000-char cap).
+        && request.resource.data.message is string
+        && request.resource.data.message.size() > 0
+        && request.resource.data.message.size() <= 4000
+        // Email: present and bounded (the client also format-validates it).
+        && request.resource.data.email is string
+        && request.resource.data.email.size() > 0
+        && request.resource.data.email.size() <= 320
+        // Metadata: bounded strings, can't be abused as free storage.
+        && request.resource.data.appVersion is string
+        && request.resource.data.appVersion.size() <= 64
+        && request.resource.data.platform is string
+        && request.resource.data.platform.size() <= 64
+        && request.resource.data.device is string
+        && request.resource.data.device.size() <= 64
+        && request.resource.data.locale is string
+        && request.resource.data.locale.size() <= 64
+        // The document's uid must be the caller — no writing as someone else.
+        && request.resource.data.uid == request.auth.uid;
+    }
+
+    // --- everything else: locked ---------------------------------------------
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

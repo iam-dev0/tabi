@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tabi — Track every subscription</title>
+<meta name="description" content="Tabi keeps every subscription in one place — see what you really spend each month and get reminded before anything renews. Free, open source, and private by design. No account, ever.">
+<meta name="theme-color" content="#5B6CFF">
+<link rel="icon" href="/assets/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Tabi — Track every subscription, free & open source">
+<meta property="og:description" content="See what you really spend and never get surprised by a renewal. Free forever, open source, and private — no account. Never pay to track your subscriptions.">
+<meta property="og:image" content="https://tabi.codedharmony.com/assets/og.png">
+<meta property="og:url" content="https://tabi.codedharmony.com/">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+  :root{
+    --indigo:#5B6CFF; --indigo-soft:#8E9BFF; --violet:#7C5CFF; --mint:#34D8B0;
+    --bg:#F5F6FB; --card:#ffffff; --ink:#16161c; --muted:#6c6c78; --line:rgba(0,0,0,.08);
+    --shadow:0 24px 60px rgba(20,22,60,.16);
+  }
+  @media (prefers-color-scheme:dark){
+    :root{ --bg:#0b0c12; --card:#15161e; --ink:#eef0f8; --muted:#9a9ba8; --line:rgba(255,255,255,.08);
+           --shadow:0 24px 70px rgba(0,0,0,.55); }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:17px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;}
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 22px}
+
+  /* header */
+  header{position:sticky;top:0;z-index:10;backdrop-filter:saturate(160%) blur(14px);
+    background:color-mix(in srgb,var(--bg) 72%,transparent);border-bottom:1px solid var(--line)}
+  .nav{display:flex;align-items:center;justify-content:space-between;height:64px}
+  .brand{display:flex;align-items:center;gap:11px;font-weight:700;font-size:19px}
+  .brand img{width:34px;height:34px;border-radius:9px;box-shadow:0 4px 12px rgba(91,108,255,.35)}
+  .nav-links{display:flex;gap:26px;font-size:15px;color:var(--muted);font-weight:500}
+  .nav-links a:hover{color:var(--ink)}
+  @media(max-width:560px){.nav-links{display:none}}
+
+  /* hero */
+  .hero{position:relative;overflow:hidden;text-align:center;padding:72px 0 40px}
+  .hero::before{content:"";position:absolute;inset:-40% 0 auto 0;height:680px;z-index:-1;
+    background:
+      radial-gradient(60% 70% at 22% 18%,rgba(91,108,255,.40),transparent 60%),
+      radial-gradient(55% 65% at 82% 30%,rgba(52,216,176,.34),transparent 60%),
+      radial-gradient(60% 60% at 50% 80%,rgba(124,92,255,.26),transparent 60%);
+    filter:blur(8px)}
+  .pill{display:inline-flex;align-items:center;gap:8px;background:var(--card);
+    border:1px solid var(--line);border-radius:999px;padding:7px 15px;font-size:13.5px;
+    font-weight:600;color:var(--muted);box-shadow:0 6px 18px rgba(20,22,60,.08)}
+  .pill .dot{width:8px;height:8px;border-radius:50%;background:var(--mint);box-shadow:0 0 0 4px rgba(52,216,176,.18)}
+  h1{font-size:clamp(38px,7vw,68px);line-height:1.04;letter-spacing:-.02em;margin:22px auto 14px;max-width:13ch;font-weight:800}
+  .grad{background:linear-gradient(110deg,var(--indigo),var(--violet) 55%,var(--mint));
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  .lede{font-size:clamp(17px,2.4vw,21px);color:var(--muted);max-width:36ch;margin:0 auto 30px}
+  .cta{display:inline-flex;align-items:center;gap:10px;background:linear-gradient(135deg,var(--indigo),var(--violet));
+    color:#fff;font-weight:700;font-size:16px;padding:14px 26px;border-radius:15px;
+    box-shadow:0 14px 34px rgba(91,108,255,.42);transition:transform .2s,box-shadow .2s}
+  .cta:hover{transform:translateY(-2px);box-shadow:0 20px 44px rgba(91,108,255,.5)}
+  .cta small{font-weight:500;opacity:.85}
+  .trust{display:flex;gap:18px;justify-content:center;flex-wrap:wrap;margin:22px auto 0;
+    color:var(--muted);font-size:14.5px;font-weight:600}
+  .trust span{display:inline-flex;align-items:center;gap:7px}
+  .trust .ck{color:var(--mint)}
+  .hero-shot{margin:54px auto 0;width:300px;max-width:78vw}
+  .phone{border-radius:42px;background:#0a0a0c;padding:9px;box-shadow:var(--shadow);
+    border:1px solid rgba(255,255,255,.06)}
+  .phone img{display:block;width:100%;border-radius:34px}
+
+  /* features */
+  section{padding:64px 0}
+  .eyebrow{text-align:center;color:var(--indigo);font-weight:700;font-size:14px;letter-spacing:.04em;text-transform:uppercase}
+  h2{text-align:center;font-size:clamp(28px,4.4vw,40px);letter-spacing:-.02em;margin:8px auto 8px;font-weight:800}
+  .sub{text-align:center;color:var(--muted);max-width:46ch;margin:0 auto 44px}
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
+  @media(max-width:680px){.grid{grid-template-columns:1fr}}
+  .feat{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:26px;
+    box-shadow:0 10px 30px rgba(20,22,60,.05)}
+  .feat .ic{width:48px;height:48px;border-radius:13px;display:grid;place-items:center;font-size:23px;margin-bottom:14px}
+  .feat h3{margin:0 0 6px;font-size:19px}
+  .feat p{margin:0;color:var(--muted);font-size:15.5px}
+
+  /* shots strip */
+  .shots{display:flex;gap:26px;justify-content:center;flex-wrap:wrap}
+  .shots .phone{width:240px;max-width:70vw}
+
+  /* privacy band */
+  .band{background:linear-gradient(135deg,var(--indigo),var(--violet));color:#fff;border-radius:28px;
+    padding:48px 34px;text-align:center;box-shadow:0 24px 60px rgba(91,108,255,.3)}
+  .band h2{color:#fff}
+  .band .sub{color:rgba(255,255,255,.88)}
+  .chips{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:8px}
+  .chip{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.25);border-radius:999px;
+    padding:8px 16px;font-size:14px;font-weight:600}
+
+  /* free & open-source band */
+  .freeband{background:var(--card);border:1px solid var(--line);border-radius:28px;
+    padding:48px 34px;text-align:center;box-shadow:var(--shadow);position:relative;overflow:hidden}
+  .freeband::before{content:"";position:absolute;inset:auto -20% -60% -20%;height:300px;z-index:0;
+    background:radial-gradient(50% 100% at 50% 100%,rgba(52,216,176,.20),transparent 70%)}
+  .freeband>*{position:relative;z-index:1}
+  .freeband .big{font-size:50px;line-height:1;margin-bottom:10px}
+  .freeband .price{font-size:clamp(30px,5vw,46px);font-weight:800;letter-spacing:-.02em;margin:0 0 12px}
+  .chip-o{display:inline-block;background:rgba(91,108,255,.10);border:1px solid rgba(91,108,255,.30);
+    color:var(--indigo);border-radius:999px;padding:9px 17px;font-size:14.5px;font-weight:700;margin:5px}
+  .ghost{display:inline-flex;align-items:center;gap:9px;margin-top:26px;background:transparent;
+    border:1.5px solid var(--line);color:var(--ink);font-weight:700;font-size:15px;
+    padding:12px 22px;border-radius:14px;transition:border-color .2s,transform .2s}
+  .ghost:hover{border-color:var(--indigo);transform:translateY(-2px)}
+
+  /* footer */
+  footer{border-top:1px solid var(--line);padding:40px 0;color:var(--muted);font-size:14.5px}
+  .foot{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
+  .foot a{color:var(--muted)}.foot a:hover{color:var(--ink)}
+  .foot-links{display:flex;gap:22px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="/"><img src="/assets/icon-512.png" alt="Tabi"> Tabi</a>
+    <nav class="nav-links">
+      <a href="#features">Features</a>
+      <a href="/privacy.html">Privacy</a>
+      <a href="/support.html">Support</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <span class="pill"><span class="dot"></span>Coming soon to the App Store</span>
+      <h1>Every subscription, <span class="grad">in one place</span></h1>
+      <p class="lede">See what you really spend each month and get reminded before anything renews — privately, with no account.</p>
+      <a class="cta" href="#features">Take a look <small>↓</small></a>
+      <div class="trust">
+        <span><span class="ck">✓</span> Free forever</span>
+        <span><span class="ck">✓</span> Open source</span>
+        <span><span class="ck">✓</span> No account, ever</span>
+      </div>
+      <div class="hero-shot">
+        <div class="phone"><img src="/assets/shot-home.png" alt="Tabi home screen showing monthly spend and renewals"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="features">
+    <div class="wrap">
+      <p class="eyebrow">Why Tabi</p>
+      <h2>Know exactly what you’re paying for</h2>
+      <p class="sub">A beautifully simple way to track every subscription — streaming, music, AI tools, cloud storage, and more.</p>
+      <div class="grid">
+        <div class="feat">
+          <div class="ic" style="background:rgba(91,108,255,.14)">💸</div>
+          <h3>See your real spend</h3>
+          <p>A clear monthly and yearly total across all your subscriptions, in your currency. Mixed currencies convert automatically.</p>
+        </div>
+        <div class="feat">
+          <div class="ic" style="background:rgba(255,138,76,.16)">🔔</div>
+          <h3>Never miss a renewal</h3>
+          <p>A visual renewal timeline and local reminders nudge you before each one bills — so you can cancel in time if you want.</p>
+        </div>
+        <div class="feat">
+          <div class="ic" style="background:rgba(52,216,176,.16)">⚡️</div>
+          <h3>Add in seconds</h3>
+          <p>Pick from 3,000+ services with real brand logos, or import from a screenshot or receipt — recognized right on your device.</p>
+        </div>
+        <div class="feat">
+          <div class="ic" style="background:rgba(124,92,255,.16)">🔒</div>
+          <h3>Private by design</h3>
+          <p>No account. No ads. No tracking. Your data lives on your device and can sync privately through your own iCloud.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section style="padding-top:8px">
+    <div class="wrap">
+      <div class="freeband">
+        <div class="big">🎉</div>
+        <div class="price"><span class="grad">Free forever.</span> Open source.</div>
+        <p class="sub">No subscriptions, no in-app purchases, no premium tier — you’ll never pay a
+        cent just to track what you already pay for. And because Tabi is open source, anyone can
+        see exactly how it works.</p>
+        <div>
+          <span class="chip-o">$0, always</span>
+          <span class="chip-o">No in-app purchases</span>
+          <span class="chip-o">No ads</span>
+          <span class="chip-o">Open source</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section style="padding-top:48px">
+    <div class="wrap">
+      <p class="eyebrow">A closer look</p>
+      <h2>Calm, fast, and yours</h2>
+      <p class="sub">Track your subscriptions, cut the ones you don’t use, and keep your spending in check.</p>
+      <div class="shots">
+        <div class="phone"><img src="/assets/shot-home.png" alt="Home — monthly spend and renewal timeline"></div>
+        <div class="phone"><img src="/assets/shot-add.png" alt="Add — catalog of 3,000+ services"></div>
+        <div class="phone"><img src="/assets/shot-settings.png" alt="Settings — iCloud sync and import"></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <div class="band">
+        <h2>Private by design</h2>
+        <p class="sub">No account, no login, no advertising, no third-party analytics. Your subscription information stays on your device.</p>
+        <div class="chips">
+          <span class="chip">No account</span>
+          <span class="chip">No tracking</span>
+          <span class="chip">On-device</span>
+          <span class="chip">Private iCloud sync</span>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <a class="brand" href="/" style="font-size:16px"><img src="/assets/icon-512.png" alt="" style="width:26px;height:26px;border-radius:7px"> Tabi</a>
+    <div class="foot-links">
+      <a href="/privacy.html">Privacy Policy</a>
+      <a href="/support.html">Support</a>
+      <a href="mailto:admin@codedharmony.com">Contact</a>
+    </div>
+    <span>© 2026 Awais Manzoor</span>
+  </div>
+</footer>
+
+</body>
+</html>
